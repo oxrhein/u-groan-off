@@ -63,12 +63,16 @@ def main() -> None:
     check_line(LINE)
     target = pick_output_folder() / "entry.txt"
     target.write_text(LINE, encoding="utf-8", newline="")
-    # Read back what landed on disk and confirm it is exactly the line.
-    assert target.read_text(encoding="utf-8") == LINE
-    assert 1 <= len(target.read_text(encoding="utf-8")) <= 140
+    # Read back what landed on disk and confirm it is exactly the line:
+    # one read, compared as text and as raw bytes, so a partial write or
+    # an encoding surprise is caught here instead of at the gate.
+    written = target.read_text(encoding="utf-8")
+    assert written == LINE, "entry.txt must hold exactly the line"
+    assert 1 <= len(written) <= 140
     # Byte-exact: the file must hold the line and nothing else — no
     # trailing newline, no BOM, no padding, so the gate sees exactly
     # one line of 78 characters and the judge reads exactly that.
+    assert target.read_bytes() == LINE.encode("utf-8")
     assert target.stat().st_size == len(LINE.encode("utf-8"))
 
 
